@@ -1,4 +1,4 @@
-build/outputs/apk/release/xi-wallet-release.apk: $(shell find src/ -type f) .keystore
+build/outputs/apk/release/xi-wallet-release.apk: $(shell find src/ -type f) src/main/res/drawable/ .keystore
 	./gradlew assembleRelease
 
 .keystore:
@@ -8,6 +8,10 @@ build/outputs/apk/release/xi-wallet-release.apk: $(shell find src/ -type f) .key
 install:
 	adb install build/outputs/apk/release/xi-wallet-release.apk
 
+src/main/res/drawable/:
+	mkdir $@
+	python3 ic_launcher_foreground.py > $@/ic_launcher_foreground.xml
+
 .PHONY: clean
 clean:
-	rm -rf build/
+	rm -rf build/ src/main/res/drawable/
