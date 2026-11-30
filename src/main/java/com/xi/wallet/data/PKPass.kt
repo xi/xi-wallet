@@ -4,10 +4,15 @@ package com.xi.wallet.data
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.text.NumberFormat
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.time.format.FormatStyle
+import java.util.Currency
+import java.util.Locale
 
 enum class PKPassType(val value: String) {
     BOARDING_PASS("boardingPass"),
@@ -99,6 +104,34 @@ private fun JSONObject.optDateTime(name: String): ZonedDateTime? {
 fun ZonedDateTime.toJson(): String =
     format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
+private fun formatDateTime(value: ZonedDateTime, dateStyle: PKDateStyle?, timeStyle: PKDateStyle?): String {
+    if (dateStyle == PKDateStyle.NONE && timeStyle == PKDateStyle.NONE) return ""
+    val dateFormat = dateStyle?.dateFormatStyle()
+    val timeFormat = timeStyle?.dateFormatStyle()
+    return when {
+        dateFormat != null && timeFormat != null ->
+            value.format(DateTimeFormatter.ofLocalizedDateTime(dateFormat, timeFormat))
+        dateFormat != null -> value.format(DateTimeFormatter.ofLocalizedDate(dateFormat))
+        timeFormat != null -> value.format(DateTimeFormatter.ofLocalizedTime(timeFormat))
+        else -> value.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM))
+    }
+}
+
+private fun formatNumber(value: Number, numberStyle: PKNumberStyle?, currencyCode: String?): String {
+    val locale = Locale.getDefault()
+    if (currencyCode != null) {
+        val format = NumberFormat.getCurrencyInstance(locale).apply {
+            currency = Currency.getInstance(currencyCode)
+        }
+        return format.format(value)
+    }
+    return when (numberStyle) {
+        PKNumberStyle.PERCENT -> NumberFormat.getPercentInstance(locale).format(value)
+        PKNumberStyle.SCIENTIFIC -> DecimalFormat("0.######E0", DecimalFormatSymbols.getInstance(locale)).format(value)
+        else -> NumberFormat.getNumberInstance(locale).format(value)
+    }
+}
+
 data class PKField(
     val label: String,
     val value: Any?,
@@ -107,6 +140,12 @@ data class PKField(
     val numberStyle: PKNumberStyle? = null,
     val currencyCode: String? = null,
 ) {
+    fun localize(pass: PKPass): String = when (value) {
+        is ZonedDateTime -> formatDateTime(value, dateStyle, timeStyle)
+        is Number -> formatNumber(value, numberStyle, currencyCode)
+        else -> pass.localize(value)
+    }
+
     companion object {
         fun fromJson(json: JSONObject): PKField {
             return PKField(
@@ -148,10 +187,15 @@ data class PKBarcode(
     }
 }
 
-class PKPass(val json: JSONObject, val files: Map<String, ByteArray> = emptyMap()) {
+class PKPass(
+    val json: JSONObject,
+    val files: Map<String, ByteArray> = emptyMap(),
+    val translation: Map<String, String> = emptyMap(),
+) {
     val icon: ByteArray? get() = files["icon.png"]
     fun setIcon(value: ByteArray?): PKPass =
-        PKPass(json, value?.let { files + ("icon.png" to it) } ?: files - "icon.png")
+        PKPass(json, value?.let { files + ("icon.png" to it) } ?: files - "icon.png", translation)
+
     fun toJsonString(): String = json.toString()
 
     val description: String get() = json.optString("description")
@@ -171,7 +215,7 @@ class PKPass(val json: JSONObject, val files: Map<String, ByteArray> = emptyMap(
     val id: String get() = "${passTypeIdentifier}:${serialNumber}"
 
     fun put(name: String, value: Any?): PKPass =
-        PKPass(json.deepCopy().apply { putOrRemove(name, value) }, files)
+        PKPass(json.deepCopy().apply { putOrRemove(name, value) }, files, translation)
 
     val passType: PKPassType get() = PKPassType.entries.firstOrNull {
         json.has(it.value)
@@ -202,6 +246,13 @@ class PKPass(val json: JSONObject, val files: Map<String, ByteArray> = emptyMap(
         value.forEach { barcode -> array.put(barcode.toJson()) }
         copy.put("barcodes", array)
         copy.remove("barcode")
-        return PKPass(copy, files)
+        return PKPass(copy, files, translation)
+    }
+
+    fun localize(value: Any?): String = when (value) {
+        is String -> translation[value] ?: value
+        is ZonedDateTime -> formatDateTime(value, null, null)
+        is PKField -> value.localize(this)
+        else -> value?.toString() ?: ""
     }
 }

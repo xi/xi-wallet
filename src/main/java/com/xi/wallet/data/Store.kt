@@ -33,7 +33,7 @@ fun readPass(input: InputStream): PKPass {
         throw IOException("Not a pkpass file: pass.json is missing")
     }
 
-    return PKPass(json = json, files = files)
+    return PKPass(json = json, files = files, buildTranslation(files))
 }
 
 fun writePass(output: OutputStream, pass: PKPass) {
