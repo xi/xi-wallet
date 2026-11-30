@@ -6,20 +6,26 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.xi.wallet.data.PassStore
 import com.xi.wallet.data.PKPass
+import com.xi.wallet.ui.PassListScreen
 import java.io.File
 
 @Composable
 fun AppContent(store: PassStore, passes: List<PKPass>) {
+    var currentPasses by remember { mutableStateOf(passes) }
+
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     ) {
-        Text(text = "Hello World!")
+        PassListScreen(passes = currentPasses)
     }
 }
 
