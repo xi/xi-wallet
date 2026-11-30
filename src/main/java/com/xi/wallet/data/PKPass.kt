@@ -6,6 +6,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.time.format.FormatStyle
 
 enum class PKPassType(val value: String) {
     BOARDING_PASS("boardingPass"),
@@ -24,6 +26,37 @@ enum class PKBarcodeFormat(val value: String) {
     CODABAR("PKBarcodeFormatCodabar"),
     EAN13("PKBarcodeFormatEAN13"),
     I2OF5("PKBarcodeFormatI2of5")
+}
+
+enum class PKDateStyle(val value: String) {
+    NONE("PKDateStyleNone"),
+    SHORT("PKDateStyleShort"),
+    MEDIUM("PKDateStyleMedium"),
+    LONG("PKDateStyleLong"),
+    FULL("PKDateStyleFull");
+
+    fun dateFormatStyle(): FormatStyle? = when (this) {
+        SHORT -> FormatStyle.SHORT
+        MEDIUM -> FormatStyle.MEDIUM
+        LONG -> FormatStyle.LONG
+        FULL -> FormatStyle.FULL
+        NONE -> null
+    }
+
+    companion object {
+        fun from(value: String?): PKDateStyle? = entries.firstOrNull { it.value == value }
+    }
+}
+
+enum class PKNumberStyle(val value: String) {
+    DECIMAL("PKNumberStyleDecimal"),
+    PERCENT("PKNumberStylePercent"),
+    SCIENTIFIC("PKNumberStyleScientific"),
+    SPELL_OUT("PKNumberStyleSpellOut");
+
+    companion object {
+        fun from(value: String?): PKNumberStyle? = entries.firstOrNull { it.value == value }
+    }
 }
 
 private fun deepCopyJSONValue(value: Any?): Any? = when (value) {
@@ -56,19 +89,35 @@ private fun JSONObject.putOrRemove(name: String, value: Any?) {
 
 private fun JSONObject.optDateTime(name: String): ZonedDateTime? {
     val value = opt(name) as? String ?: return null
-    return ZonedDateTime.parse(value, DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+    try {
+        return ZonedDateTime.parse(value, DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+    } catch (e: DateTimeParseException) {
+        return null
+    }
 }
 
 fun ZonedDateTime.toJson(): String =
     format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
-data class PKField(val label: String, val value: Any?) {
+data class PKField(
+    val label: String,
+    val value: Any?,
+    val dateStyle: PKDateStyle? = null,
+    val timeStyle: PKDateStyle? = null,
+    val numberStyle: PKNumberStyle? = null,
+    val currencyCode: String? = null,
+) {
     companion object {
-        fun fromJson(json: JSONObject): PKField =
-            PKField(
-                label = json.optString("label"),
-                value = json.opt("value"),
+        fun fromJson(json: JSONObject): PKField {
+            return PKField(
+                label = json.optString("label") ?: json.getString("key"),
+                value = json.optDateTime("value") ?: json.opt("value"),
+                dateStyle = PKDateStyle.from(json.opt("dateStyle") as? String),
+                timeStyle = PKDateStyle.from(json.opt("timeStyle") as? String),
+                numberStyle = PKNumberStyle.from(json.opt("numberStyle") as? String),
+                currencyCode = json.opt("currencyCode") as? String,
             )
+        }
     }
 }
 
