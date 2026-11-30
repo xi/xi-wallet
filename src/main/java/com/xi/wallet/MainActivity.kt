@@ -2,6 +2,7 @@ package com.xi.wallet
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -15,17 +16,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.xi.wallet.data.PassStore
 import com.xi.wallet.data.PKPass
+import com.xi.wallet.ui.PassDetailScreen
 import com.xi.wallet.ui.PassListScreen
 import java.io.File
 
 @Composable
 fun AppContent(store: PassStore, passes: List<PKPass>) {
     var currentPasses by remember { mutableStateOf(passes) }
+    var selectedPass by remember { mutableStateOf<PKPass?>(null) }
+
+    BackHandler(enabled = selectedPass != null) {
+        selectedPass = null
+    }
 
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
     ) {
-        PassListScreen(passes = currentPasses)
+        val pass = selectedPass
+        when {
+            pass != null ->
+                PassDetailScreen(
+                    pass = pass,
+                    onBack = { selectedPass = null },
+                )
+            else ->
+                PassListScreen(
+                    passes = currentPasses,
+                    onPassClick = { selectedPass = it },
+                )
+        }
     }
 }
 

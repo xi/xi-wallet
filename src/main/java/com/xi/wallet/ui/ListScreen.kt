@@ -32,11 +32,12 @@ import com.xi.wallet.R
 import com.xi.wallet.data.PKPass
 
 @Composable
-fun PassCard(pass: PKPass) {
+fun PassCard(pass: PKPass, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
+        onClick = onClick,
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -65,7 +66,10 @@ fun PassCard(pass: PKPass) {
 }
 
 @Composable
-fun PassListScreen(passes: List<PKPass>) {
+fun PassListScreen(
+    passes: List<PKPass>,
+    onPassClick: (PKPass) -> Unit,
+) {
     var showAddDialog by remember { mutableStateOf(false) }
 
     PassScaffold(
@@ -80,7 +84,10 @@ fun PassListScreen(passes: List<PKPass>) {
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(passes) { pass ->
-                    PassCard(pass = pass)
+                    PassCard(
+                        pass = pass,
+                        onClick = { onPassClick(pass) }
+                    )
                 }
             }
         }

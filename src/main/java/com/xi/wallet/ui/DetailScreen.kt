@@ -1,0 +1,101 @@
+package com.xi.wallet.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.xi.wallet.data.PKField
+import com.xi.wallet.data.PKPass
+import com.xi.wallet.R
+import java.time.ZonedDateTime
+
+fun isExpired(pass: PKPass): Boolean {
+    val expirationDate = pass.expirationDate ?: return false
+    return expirationDate < ZonedDateTime.now()
+}
+
+@Composable
+fun Field(label: String, value: String?, valueColor: Color = Color.Unspecified) {
+    if (value.isNullOrBlank()) return
+
+    Column {
+        Text(text = label, style = MaterialTheme.typography.titleSmall)
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = valueColor
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+fun PassDetailScreen(
+    pass: PKPass,
+    onBack: () -> Unit,
+) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    PassScaffold(
+        title = pass.localize(pass.organizationName),
+        icon = pass.icon,
+        onBack = onBack,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            Field(
+                label = stringResource(id = R.string.description),
+                value = pass.localize(pass.description),
+            )
+            Field(
+                label = stringResource(id = R.string.date),
+                value = pass.localize(pass.relevantDate),
+            )
+            Field(
+                label = stringResource(id = R.string.expiration_date),
+                value = pass.localize(pass.expirationDate),
+                valueColor = if (isExpired(pass = pass)) MaterialTheme.colorScheme.error else Color.Unspecified,
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            for (field in pass.fields("primaryFields")) {
+                Field(label = pass.localize(field.label), value = pass.localize(field))
+            }
+            for (field in pass.fields("secondaryFields")) {
+                Field(label = pass.localize(field.label), value = pass.localize(field))
+            }
+            for (field in pass.fields("headerFields")) {
+                Field(label = pass.localize(field.label), value = pass.localize(field))
+            }
+            for (field in pass.fields("backFields")) {
+                Field(label = pass.localize(field.label), value = pass.localize(field))
+            }
+            for (field in pass.fields("auxiliaryFields")) {
+                Field(label = pass.localize(field.label), value = pass.localize(field))
+            }
+            for (field in pass.fields("additionalInfoFields")) {
+                Field(label = pass.localize(field.label), value = pass.localize(field))
+            }
+        }
+    }
+}
