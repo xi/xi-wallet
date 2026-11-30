@@ -1,7 +1,10 @@
 package com.xi.wallet.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
@@ -18,10 +21,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.xi.wallet.data.renderBarcode
+import com.xi.wallet.data.PKBarcode
 import com.xi.wallet.data.PKField
 import com.xi.wallet.data.PKPass
 import com.xi.wallet.R
@@ -44,6 +50,28 @@ fun Field(label: String, value: String?, valueColor: Color = Color.Unspecified) 
             color = valueColor
         )
         Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+fun BarcodeSection(barcode: PKBarcode) {
+    val bitmap = remember(barcode) { renderBarcode(barcode = barcode) }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = barcode.message,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(ratio = bitmap.width.toFloat() / bitmap.height),
+        )
+        if (barcode.altText != null) {
+            Text(
+                text = barcode.altText,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
@@ -99,6 +127,10 @@ fun PassDetailScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
+            for (barcode in pass.barcodes()) {
+                BarcodeSection(barcode = barcode)
+            }
+
             Field(
                 label = stringResource(id = R.string.description),
                 value = pass.localize(pass.description),
