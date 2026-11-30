@@ -10,6 +10,7 @@ install:
 
 src/main/res/drawable/:
 	mkdir $@
+	./fetch_icons.sh
 	python3 ic_launcher_foreground.py > $@/ic_launcher_foreground.xml
 
 .PHONY: clean
