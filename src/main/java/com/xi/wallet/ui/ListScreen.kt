@@ -69,11 +69,20 @@ fun PassCard(pass: PKPass, onClick: () -> Unit) {
 fun PassListScreen(
     passes: List<PKPass>,
     onPassClick: (PKPass) -> Unit,
+    onImportClick: () -> Unit,
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
 
     PassScaffold(
         title = stringResource(id = R.string.app_name),
+        actions = {
+            IconButton(onClick = onImportClick) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_add),
+                    contentDescription = stringResource(id = R.string.add)
+                )
+            }
+        }
     ) {
         if (passes.isEmpty()) {
             Text(

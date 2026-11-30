@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.xi.wallet.data.readPass
 import com.xi.wallet.data.writePass
 import com.xi.wallet.data.PassStore
 import com.xi.wallet.data.PKPass
@@ -39,6 +41,21 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
 
     BackHandler(enabled = selectedPass != null) {
         selectedPass = null
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot read $uri")
+
+        runCatching { readPass(input = input) }
+            .onSuccess { pass ->
+                store.store(pass = pass)
+                currentPasses = store.loadAll()
+                selectedPass = pass
+            }
+            .onFailure { error ->
+                Toast.makeText(context, error.message, Toast.LENGTH_LONG).show()
+            }
     }
 
     val exportLauncher =
@@ -80,6 +97,7 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
                 PassListScreen(
                     passes = currentPasses,
                     onPassClick = { selectedPass = it },
+                    onImportClick = { importLauncher.launch(arrayOf("*/*")) },
                 )
         }
     }
