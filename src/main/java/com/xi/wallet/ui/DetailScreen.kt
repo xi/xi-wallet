@@ -73,6 +73,7 @@ fun DeletePassDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 fun PassDetailScreen(
     pass: PKPass,
     onBack: () -> Unit,
+    onExport: () -> Unit,
     onDelete: () -> Unit,
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -82,6 +83,10 @@ fun PassDetailScreen(
         icon = pass.icon,
         onBack = onBack,
         overflowItems = {
+            DropdownMenuItem(
+                text = { Text(text = stringResource(id = R.string.export)) },
+                onClick = onExport
+            )
             DropdownMenuItem(
                 text = { Text(text = stringResource(id = R.string.delete)) },
                 onClick = { showDeleteDialog = true }
