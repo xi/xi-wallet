@@ -28,6 +28,7 @@ import com.xi.wallet.data.writePass
 import com.xi.wallet.data.PassStore
 import com.xi.wallet.data.PKPass
 import com.xi.wallet.ui.PassDetailScreen
+import com.xi.wallet.ui.PassEditScreen
 import com.xi.wallet.ui.PassListScreen
 import java.io.File
 import java.io.IOException
@@ -41,11 +42,25 @@ fun slugify(s: String): String =
 fun AppContent(store: PassStore, passes: List<PKPass>) {
     var currentPasses by remember { mutableStateOf(passes) }
     var selectedPass by remember { mutableStateOf<PKPass?>(null) }
+    var draft by remember { mutableStateOf<PKPass?>(null) }
+    var editing by remember { mutableStateOf(false) }
+    var dirty by remember { mutableStateOf(false) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<PKPass?>(null) }
     val context = LocalContext.current
 
-    BackHandler(enabled = selectedPass != null) {
-        selectedPass = null
+    fun discardEdit() {
+        draft = null
+        editing = false
+        dirty = false
+    }
+
+    BackHandler(enabled = selectedPass != null || editing) {
+        when {
+            editing && dirty -> showDiscardDialog = true
+            editing -> discardEdit()
+            else -> selectedPass = null
+        }
     }
 
     val importLauncher = rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) { uri ->
@@ -87,10 +102,31 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
     ) {
         val pass = selectedPass
         when {
-            pass != null ->
+            pass != null && editing ->
+                PassEditScreen(
+                    draft = draft ?: pass,
+                    onDraftChange = { draft = it; dirty = true },
+                    onSave = { saved ->
+                        store.store(pass = saved)
+                        currentPasses = store.loadAll()
+                        selectedPass = saved
+                        draft = null
+                        editing = false
+                        dirty = false
+                    },
+                    onCancel = {
+                        if (dirty) showDiscardDialog = true else discardEdit()
+                    },
+                )
+            pass != null && !editing ->
                 PassDetailScreen(
                     pass = pass,
                     onBack = { selectedPass = null },
+                    onEdit = {
+                        draft = pass
+                        editing = true
+                        dirty = false
+                    },
                     onExport = {
                         exportLauncher.launch(
                             input = slugify(pass.description) + ".pkpass"
@@ -100,6 +136,7 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
                         store.delete(pass = pass)
                         currentPasses = store.loadAll()
                         selectedPass = null
+                        draft = null
                     },
                 )
             else ->
@@ -108,6 +145,29 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
                     onPassClick = { selectedPass = it },
                     onImportClick = { importLauncher.launch(arrayOf("*/*")) },
                 )
+        }
+
+        if (showDiscardDialog) {
+            AlertDialog(
+                onDismissRequest = { showDiscardDialog = false },
+                title = { Text(text = stringResource(id = R.string.discard_changes_title)) },
+                text = { Text(text = stringResource(id = R.string.discard_changes_message)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showDiscardDialog = false
+                            discardEdit()
+                        }
+                    ) {
+                        Text(text = stringResource(id = R.string.discard))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDiscardDialog = false }) {
+                        Text(text = stringResource(id = R.string.keep_editing))
+                    }
+                }
+            )
         }
 
         if (pendingImport != null) {

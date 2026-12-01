@@ -101,6 +101,7 @@ fun DeletePassDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 fun PassDetailScreen(
     pass: PKPass,
     onBack: () -> Unit,
+    onEdit: () -> Unit,
     onExport: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -111,6 +112,10 @@ fun PassDetailScreen(
         icon = pass.icon,
         onBack = onBack,
         overflowItems = {
+            DropdownMenuItem(
+                text = { Text(text = stringResource(id = R.string.edit)) },
+                onClick = onEdit
+            )
             DropdownMenuItem(
                 text = { Text(text = stringResource(id = R.string.export)) },
                 onClick = onExport
