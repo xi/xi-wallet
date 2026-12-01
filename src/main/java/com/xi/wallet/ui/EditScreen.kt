@@ -50,7 +50,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.xi.wallet.R
+import com.xi.wallet.data.PKBarcode
 import com.xi.wallet.data.PKPass
+import com.xi.wallet.data.renderBarcode
 import com.xi.wallet.data.toJson
 import java.io.ByteArrayOutputStream
 import java.time.Instant
@@ -143,6 +145,81 @@ fun DateField(label: String, timestamp: ZonedDateTime?, onTimestampChange: (Zone
             DatePicker(state = datePickerState)
         }
     }
+}
+
+@Composable
+fun BarcodeRow(barcode: PKBarcode, onRemove: () -> Unit) {
+    val bitmap = remember(barcode) { renderBarcode(barcode = barcode) }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (bitmap != null) {
+            Box {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = barcode.message,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(ratio = bitmap.width.toFloat() / bitmap.height)
+                )
+                IconButton(
+                    onClick = onRemove,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_close),
+                        contentDescription = stringResource(id = R.string.remove)
+                    )
+                }
+            }
+        }
+        if (barcode.altText != null) {
+            Text(
+                text = barcode.altText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+fun BarcodesSection(barcodes: List<PKBarcode>, onAddBarcode: () -> Unit, onRemoveBarcode: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(id = R.string.barcodes),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = onAddBarcode) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_add),
+                contentDescription = stringResource(id = R.string.add)
+            )
+        }
+    }
+
+    if (barcodes.isEmpty()) {
+        Text(
+            text = stringResource(id = R.string.no_barcodes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    barcodes.forEachIndexed { index, barcode ->
+        key(index) {
+            BarcodeRow(barcode = barcode, onRemove = { onRemoveBarcode(index) })
+        }
+    }
+
+    Spacer(modifier = Modifier.height(16.dp))
 }
 
 @Composable
@@ -254,6 +331,7 @@ fun PassEditScreen(
     onDraftChange: (PKPass) -> Unit,
     onSave: (PKPass) -> Unit,
     onCancel: () -> Unit,
+    onAddBarcode: () -> Unit,
 ) {
     PassScaffold(
         title = stringResource(id = R.string.edit),
@@ -274,6 +352,14 @@ fun PassEditScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            BarcodesSection(
+                barcodes = draft.barcodes(),
+                onAddBarcode = onAddBarcode,
+                onRemoveBarcode = { index ->
+                    onDraftChange(draft.setBarcodes(draft.barcodes().removedAt(index = index)))
+                },
+            )
+
             MainSection(draft = draft, onDraftChange = onDraftChange)
 
             IconSection(

@@ -26,7 +26,9 @@ import androidx.compose.ui.res.stringResource
 import com.xi.wallet.data.readPass
 import com.xi.wallet.data.writePass
 import com.xi.wallet.data.PassStore
+import com.xi.wallet.data.PKBarcode
 import com.xi.wallet.data.PKPass
+import com.xi.wallet.ui.BarcodeScannerScreen
 import com.xi.wallet.ui.PassDetailScreen
 import com.xi.wallet.ui.PassEditScreen
 import com.xi.wallet.ui.PassListScreen
@@ -45,6 +47,7 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
     var draft by remember { mutableStateOf<PKPass?>(null) }
     var editing by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
+    var scanning by remember { mutableStateOf(false) }
     var dirty by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<PKPass?>(null) }
@@ -58,8 +61,9 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
         dirty = false
     }
 
-    BackHandler(enabled = selectedPass != null || editing) {
+    BackHandler(enabled = selectedPass != null || editing || scanning) {
         when {
+            scanning -> scanning = false
             editing && dirty -> showDiscardDialog = true
             editing -> discardEdit()
             else -> selectedPass = null
@@ -105,7 +109,17 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
     ) {
         val pass = selectedPass
         when {
-            pass != null && editing ->
+            pass != null && editing && scanning ->
+                BarcodeScannerScreen(
+                    onBarcode = { barcode ->
+                        val edited = draft ?: pass
+                        draft = edited.setBarcodes(edited.barcodes() + barcode)
+                        dirty = true
+                        scanning = false
+                    },
+                    onCancel = { scanning = false }
+                )
+            pass != null && editing && !scanning ->
                 PassEditScreen(
                     draft = draft ?: pass,
                     onDraftChange = { draft = it; dirty = true },
@@ -121,6 +135,7 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
                     onCancel = {
                         if (dirty) showDiscardDialog = true else discardEdit()
                     },
+                    onAddBarcode = { scanning = true }
                 )
             pass != null && !editing ->
                 PassDetailScreen(

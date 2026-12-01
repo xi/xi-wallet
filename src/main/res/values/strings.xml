@@ -27,8 +27,12 @@
     <string name="serial_number">Serial Number</string>
     <string name="date">Date</string>
     <string name="expiration_date">Expiration Date</string>
+    <string name="scan">Scan</string>
     <string name="edit">Edit</string>
+    <string name="camera_permission_required">Camera access is required to scan barcodes.</string>
     <string name="icon">Icon</string>
     <string name="remove">Remove</string>
     <string name="icon_invalid">Could not read the selected image.</string>
+    <string name="barcodes">Barcodes</string>
+    <string name="no_barcodes">No barcodes</string>
 </resources>
