@@ -38,6 +38,11 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
                 PassDetailScreen(
                     pass = pass,
                     onBack = { selectedPass = null },
+                    onDelete = {
+                        store.delete(pass = pass)
+                        currentPasses = store.loadAll()
+                        selectedPass = null
+                    },
                 )
             else ->
                 PassListScreen(

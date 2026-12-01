@@ -4,6 +4,9 @@
     <string name="empty_list">No passes added yet</string>
     <string name="back">Back</string>
     <string name="more">More</string>
+    <string name="delete">Delete</string>
+    <string name="delete_confirm">This pass will be removed permanently.</string>
+    <string name="cancel">Cancel</string>
     <string name="description">Description</string>
     <string name="organization">Organization</string>
     <string name="date">Date</string>

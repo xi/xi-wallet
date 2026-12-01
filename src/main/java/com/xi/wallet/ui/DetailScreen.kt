@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,9 +48,32 @@ fun Field(label: String, value: String?, valueColor: Color = Color.Unspecified) 
 }
 
 @Composable
+fun DeletePassDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(id = R.string.delete)) },
+        text = { Text(text = stringResource(id = R.string.delete_confirm)) },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) {
+                Text(text = stringResource(id = R.string.delete))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(id = R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
 fun PassDetailScreen(
     pass: PKPass,
     onBack: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -55,6 +81,12 @@ fun PassDetailScreen(
         title = pass.localize(pass.organizationName),
         icon = pass.icon,
         onBack = onBack,
+        overflowItems = {
+            DropdownMenuItem(
+                text = { Text(text = stringResource(id = R.string.delete)) },
+                onClick = { showDeleteDialog = true }
+            )
+        }
     ) {
         Column(
             modifier = Modifier
@@ -97,5 +129,15 @@ fun PassDetailScreen(
                 Field(label = pass.localize(field.label), value = pass.localize(field))
             }
         }
+    }
+
+    if (showDeleteDialog) {
+        DeletePassDialog(
+            onConfirm = {
+                showDeleteDialog = false
+                onDelete()
+            },
+            onDismiss = { showDeleteDialog = false }
+        )
     }
 }
