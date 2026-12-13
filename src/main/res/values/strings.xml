@@ -8,6 +8,9 @@
     <string name="delete">Delete</string>
     <string name="delete_confirm">This pass will be removed permanently.</string>
     <string name="cancel">Cancel</string>
+    <string name="import_conflict_title">Replace existing pass?</string>
+    <string name="import_conflict_message">A pass with this ID already exists. Importing will overwrite it.</string>
+    <string name="overwrite">Overwrite</string>
     <string name="export">Export</string>
     <string name="export_success">Pass exported</string>
     <string name="description">Description</string>

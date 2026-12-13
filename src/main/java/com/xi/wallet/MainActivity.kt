@@ -9,7 +9,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -37,6 +41,7 @@ fun slugify(s: String): String =
 fun AppContent(store: PassStore, passes: List<PKPass>) {
     var currentPasses by remember { mutableStateOf(passes) }
     var selectedPass by remember { mutableStateOf<PKPass?>(null) }
+    var pendingImport by remember { mutableStateOf<PKPass?>(null) }
     val context = LocalContext.current
 
     BackHandler(enabled = selectedPass != null) {
@@ -49,9 +54,13 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
 
         runCatching { readPass(input = input) }
             .onSuccess { pass ->
-                store.store(pass = pass)
-                currentPasses = store.loadAll()
-                selectedPass = pass
+                if (currentPasses.any { it.id == pass.id }) {
+                    pendingImport = pass
+                } else {
+                    store.store(pass = pass)
+                    currentPasses = store.loadAll()
+                    selectedPass = pass
+                }
             }
             .onFailure { error ->
                 Toast.makeText(context, error.message, Toast.LENGTH_LONG).show()
@@ -99,6 +108,39 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
                     onPassClick = { selectedPass = it },
                     onImportClick = { importLauncher.launch(arrayOf("*/*")) },
                 )
+        }
+
+        if (pendingImport != null) {
+            AlertDialog(
+                onDismissRequest = {
+                    pendingImport = null
+                },
+                title = { Text(text = stringResource(id = R.string.import_conflict_title)) },
+                text = { Text(text = stringResource(id = R.string.import_conflict_message)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val pass = pendingImport
+                            pendingImport = null
+                            if (pass != null) {
+                                store.store(pass = pass)
+                                currentPasses = store.loadAll()
+                                selectedPass = pass
+                            }
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Text(text = stringResource(id = R.string.overwrite))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        pendingImport = null
+                    }) {
+                        Text(text = stringResource(id = R.string.cancel))
+                    }
+                }
+            )
         }
     }
 }
