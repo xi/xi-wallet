@@ -13,6 +13,7 @@ import java.time.format.DateTimeParseException
 import java.time.format.FormatStyle
 import java.util.Currency
 import java.util.Locale
+import java.util.UUID
 
 enum class PKPassType(val value: String) {
     BOARDING_PASS("boardingPass"),
@@ -192,6 +193,15 @@ class PKPass(
     val files: Map<String, ByteArray> = emptyMap(),
     val translation: Map<String, String> = emptyMap(),
 ) {
+    constructor() : this(
+        JSONObject()
+            .put("formatVersion", 1)
+            .put("passTypeIdentifier", "xi.wallet.pass")
+            .put("teamIdentifier", "XXXXXXXXXX")
+            .put("serialNumber", UUID.randomUUID().toString())
+            .put("generic", JSONObject())
+    )
+
     val icon: ByteArray? get() = files["icon.png"]
     fun setIcon(value: ByteArray?): PKPass =
         PKPass(json, value?.let { files + ("icon.png" to it) } ?: files - "icon.png", translation)

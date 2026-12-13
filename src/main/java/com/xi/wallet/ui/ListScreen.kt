@@ -70,13 +70,14 @@ fun PassListScreen(
     passes: List<PKPass>,
     onPassClick: (PKPass) -> Unit,
     onImportClick: () -> Unit,
+    onCreateClick: () -> Unit,
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
 
     PassScaffold(
         title = stringResource(id = R.string.app_name),
         actions = {
-            IconButton(onClick = onImportClick) {
+            IconButton(onClick = { showAddDialog = true }) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_add),
                     contentDescription = stringResource(id = R.string.add)
@@ -97,6 +98,41 @@ fun PassListScreen(
                         pass = pass,
                         onClick = { onPassClick(pass) }
                     )
+                }
+            }
+        }
+    }
+
+    if (showAddDialog) {
+        Dialog(onDismissRequest = { showAddDialog = false }) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                tonalElevation = 3.dp,
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.add),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    TextButton(
+                        onClick = {
+                            showAddDialog = false
+                            onCreateClick()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = stringResource(id = R.string.new_pass))
+                    }
+                    TextButton(
+                        onClick = {
+                            showAddDialog = false
+                            onImportClick()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = stringResource(id = R.string.import_pass))
+                    }
                 }
             }
         }

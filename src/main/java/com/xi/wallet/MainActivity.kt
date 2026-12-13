@@ -44,6 +44,7 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
     var selectedPass by remember { mutableStateOf<PKPass?>(null) }
     var draft by remember { mutableStateOf<PKPass?>(null) }
     var editing by remember { mutableStateOf(false) }
+    var creating by remember { mutableStateOf(false) }
     var dirty by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<PKPass?>(null) }
@@ -52,6 +53,8 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
     fun discardEdit() {
         draft = null
         editing = false
+        if (creating) selectedPass = null
+        creating = false
         dirty = false
     }
 
@@ -112,6 +115,7 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
                         selectedPass = saved
                         draft = null
                         editing = false
+                        creating = false
                         dirty = false
                     },
                     onCancel = {
@@ -123,6 +127,7 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
                     pass = pass,
                     onBack = { selectedPass = null },
                     onEdit = {
+                        creating = false
                         draft = pass
                         editing = true
                         dirty = false
@@ -144,6 +149,13 @@ fun AppContent(store: PassStore, passes: List<PKPass>) {
                     passes = currentPasses,
                     onPassClick = { selectedPass = it },
                     onImportClick = { importLauncher.launch(arrayOf("*/*")) },
+                    onCreateClick = {
+                        creating = true
+                        selectedPass = PKPass()
+                        draft = null
+                        editing = true
+                        dirty = false
+                    },
                 )
         }
 
